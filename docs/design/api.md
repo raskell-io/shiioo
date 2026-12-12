@@ -37,6 +37,7 @@ One office means no `{org}` or `{project}` segment in the built routes: `/v1/run
 | Node store | `POST /v1/runs/{run}/lease`, `POST /v1/runs/{run}/lease/renew`, `POST /v1/runs/{run}/events` *(built)*: the store trait over HTTP for node workers; store errors as `{"store": {"kind": …}}` ([ADR-0012](../adr/0012-nodes-are-workers-over-the-offices-api.md)) |
 | Deliverables | `GET /v1/runs/{run}/artifacts` *(built)*: files the branch changed plus untracked files in the worktree, with kind and size; `GET /v1/runs/{run}/artifacts/{path}` *(built)*: the file |
 | Mail | `POST /v1/mail/send` `{run?, to, cc?, subject, body}` *(built)*: with a run, judged as the tool `mail.send` by the rules (default: ask) and recorded as `MailSent`; without, the owner's own request |
+| Brains | `POST /v1/brain/{context\|find\|show\|capture}` `{run?, repo?, brain?, query?\|id?\|text?}` *(built)*: the office's knowledge bases; with a run, in the run's repository and judged as `brain.<op>` (default: allow), a capture recorded as `BrainCaptured`; without, the owner's request for a `[repos]` label ([brains.md](brains.md)) |
 | Secrets | `GET/POST /v1/secrets` (names and metadata only; values are write-only), `PUT/DELETE /v1/secrets/{secret}` *(planned)* |
 | Rules | `GET/PUT /v1/rules`, `POST /v1/rules/test` *(planned; `rules.toml` is edited on the machine today)* |
 | Budgets | `GET/PUT /v1/budgets`, `GET /v1/usage` *(planned)* |

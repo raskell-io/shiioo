@@ -349,6 +349,40 @@ sends through its account and appends `MailSent { to, subject, message_id }`
 to the run. Without `run` the owner's request is sent as is. `409` when the
 office has no mail account.
 
+## Brains
+
+### `POST /v1/brain/{op}` → `200`, `BrainAnswer`
+
+`op` is `context`, `find`, `show` or `capture`
+([docs/design/brains.md](../../../docs/design/brains.md)).
+
+```json
+{ "run": "<run id>" | null, "repo": "<label>" | null, "brain": "<name>" | null,
+  "query": "…",   // find
+  "id": "…",      // show
+  "text": "…" }   // capture, at most 8 KiB
+```
+
+→ `{ "brains": ["notes"], "output": "…" }`.
+
+With `run`, the repository is the run's own (`HarnessSpec.repo`); a `repo` in
+the request is refused (`400`), and so is a run without a repository. The call
+is judged like a tool call named `brain.<op>` (input `{brain, repo, query}` or
+`{brain, repo, description}`): the rules answer, or the owner is asked and the
+request waits; a deny is `403`. Without `run` it is the owner's request:
+`repo` must be a label from `[repos]` (`400` without one, `404` for an
+unknown one), no rules apply.
+
+`context` and `find` ask every brain serving the repository, or only
+`brain`, and combine several answers under `## <name>` headings; `show` and
+`capture` go to the first serving brain that supports the operation. A brain
+that does not serve the repository is `403`, an unknown brain or no brain for
+the repository `404`, no serving brain supporting the operation or a refused
+path (`..`, absolute, a link out of a notes folder) `400`, a brain that fails
+or takes longer than its timeout `500` with the reason. A capture from a run
+appends `BrainCaptured { brain, text }` to it. `409` when the office has no
+`[[brains]]`.
+
 ## Machines
 
 ### `POST /v1/machines/enrollments` → `201`

@@ -925,6 +925,7 @@ pub fn compact(ev: &Event) -> String {
         Payload::SandboxStarted { level, .. } => format!("sandbox {level}"),
         Payload::SecretRedacted { name, count } => format!("redacted {name} x{count}"),
         Payload::MailSent { subject, .. } => format!("mail sent: {subject}"),
+        Payload::BrainCaptured { brain, .. } => format!("captured in {brain}"),
         Payload::RunParked { waiting_for, .. } => format!("parked for {waiting_for}"),
         Payload::RunWoken { reason } => format!("woken by {reason}"),
         Payload::RunCancelled { .. } => "cancelled".to_owned(),

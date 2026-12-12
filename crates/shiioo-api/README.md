@@ -42,6 +42,7 @@ shiioo-rules ─┘
 | `src/routines.rs` | `Routine`, `RoutineState`, `due`: scheduled runs and what already fired. |
 | `src/report.rs` | `ApiState::report`: the morning report, counted from the record and the repositories. |
 | `src/plans.rs` | `Plan`, `Plans`, `IssueCreator`, the planner's task and plan parsing: the chief of staff. |
+| `src/brains.rs` | `BrainSource` and its adapters (`CliBrain`, `MarkdownBrain`, `CommandBrain`), `Brains`, `BrainConfig`, `ApiState::brain` and the context a new run gets: the owner's knowledge bases ([brains](../../docs/design/brains.md)). |
 | `src/takeover.rs` | `Takeovers`, `ApiState::take_over` / `hand_back` / `end_stale_takeovers`, the terminal WebSocket: taking over a run (ADR-0013). |
 | `ui/` | The dashboard (the desk): `index.html`, `app.css`, native ES modules (`app.js`, `core.js`, `desk.js`, `office.js`, `views/…`), vendored xterm.js (`vendor/`) and three fonts, embedded into the binary (`UI_FILES`, `UI_FONTS`) and served at `/` and `/ui/{path}`. See [docs/dashboard.md](docs/dashboard.md). |
 
