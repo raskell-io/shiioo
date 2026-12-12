@@ -30,6 +30,7 @@ keyboard, through single keys and the ⌘K palette.
 | `ui/views/runs.js` | ~120 | Home (an overview on a desk, the run list on a phone) and the new-task sheet. |
 | `ui/views/run.js` | ~500 | One run as an instance a pane mounts: header, actions, the log or the takeover terminal, the message box, the side panel (approval card and diff). |
 | `ui/views/log.js` | ~250 | The structured log: turns, tool-call rows, inline approvals, how the run ended; a small markdown renderer. |
+| `ui/views/board.js` | ~190 | `#board`: every piece of work by where it stands, from `GET /v1/board`; columns on a desk, sections on a phone; `renderCard` for the kit. |
 | `ui/views/diff.js` | ~90 | Parses the branch diff into files and renders the file list and hunks. |
 | `ui/views/kit.js` | ~180 | `#kit`: every component in both themes, drawn by the real code, with a live contrast table. |
 | `ui/app.css` | ~540 | Tokens (two colour sets, spacing, radius, elevation, motion, type) and every component. |
@@ -64,6 +65,9 @@ Hash routing, so the single page works from the home screen:
   run list.
 - `#run=<id>`: that run, opened as a tab in the focused pane. The address
   follows the focused pane as you move around (without adding history).
+- `#board`: the [board](#board), in place of the panes; `&repo=<label>`
+  and `&plan=<id>` filter it. Opening a card (or any run, or Home) leaves
+  it for the panes.
 - `#kit`: the component kit, in place of the panes; "Back to the desk"
   returns to the same layout.
 
@@ -111,6 +115,7 @@ cursor and no sheet is open:
 | N | New task |
 | J | Next run that needs you |
 | H | Home in the focused pane |
+| B | The board |
 | A | Go to the approval (opens the panel, focuses Allow; Enter answers) |
 | T | Take over: sit at the agent's own terminal |
 | R | Write to the run, reply, or follow up |
@@ -151,6 +156,36 @@ Shown on a desk, kept across routes, fed by `office.js`:
 State marks are shapes first: a ring for working (with a slow ping), a
 filled amber dot for needs you, a check for done, a cross for failed, a
 square for cancelled.
+
+## Board
+
+`#board` (B, the palette, *Board* under *New task* in the sidebar, the
+rail, and *Board* on the phone's run list) shows `GET /v1/board`
+([http.md](http.md); design in `docs/design/board.md`): every piece of
+work in the column its run's state puts it in, so cards move by
+themselves and nothing is dragged.
+
+- **Desk**: a header with a one-line summary ("4 need you · 6 working · 1
+  to review"), the repository and plan filters, *Clear* and *Back to the
+  desk*; when filtered to a plan, a strip with "n of m done" and a bar by
+  column; then Backlog (only when it has cards or a plan is in view),
+  Queued, Working, Needs you, Review, Done and Stopped side by side, each
+  scrolling on its own. Done and Stopped end with "n older than a week".
+- **Card**: the run's state mark (a dashed ring for a backlog item), the
+  title, the age with the exact time on hover, the detail (what it waits
+  for, why it stopped, where it queues), `repo · Claude Code · on spark`,
+  and chips: where it came from (`issue #9`, `plan 1a2b3c4d · #2`,
+  `routine nightly`), `3 runs` for a follow-up chain, the branch on
+  Working and Review cards. A click opens the newest run of the chain as
+  a tab. Needs you cards have an amber edge and their detail in
+  `--attn-ink`, and the column title turns amber only while it has cards;
+  Done and Stopped cards fade (muted title on a dimmer card, AA kept).
+- **Phone** (≤ 760 px): sections in one column: Needs you, Working,
+  Queued, Review, Backlog, then Done and Stopped folded behind a tap; the
+  filters full width.
+- **Live**: it refetches once per burst of office-stream frames (350 ms)
+  and every 30 s while the browser tab is visible; filters are kept in the
+  address with `history.replaceState`.
 
 ## Run view
 

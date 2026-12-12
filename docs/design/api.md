@@ -41,6 +41,7 @@ One office means no `{org}` or `{project}` segment in the built routes: `/v1/run
 | Rules | `GET/PUT /v1/rules`, `POST /v1/rules/test` *(planned; `rules.toml` is edited on the machine today)* |
 | Budgets | `GET/PUT /v1/budgets`, `GET /v1/usage` *(planned)* |
 | Report | `GET /v1/report` *(built)*: the morning report as text; what finished, failed or needs the owner in the last 24 hours, approvals waiting, branches awaiting review, capacity, next routines |
+| Board | `GET /v1/board?repo=&plan=` *(built)*: every run by where it stands (backlog, queued, working, needs you, review, done, stopped) with where it came from, follow-up chains as one card, a plan's progress; the model the desk, the phone and `/board` share ([board.md](board.md)) |
 | Roles | `GET /v1/roles` *(built)*: the configured `[[roles]]`; `POST /v1/runs` with `role: "<name>"` runs as one. `PATCH`/`POST` *(planned; config.toml today)* |
 | Routines | `GET /v1/routines` *(built)*: the configured `[[routines]]`, the report schedule and a summary with next firings; `POST /v1/routines/{name}/run` *(built)*: fire one now. Editing them over the API *(planned; config.toml today)*. These are the "triggers" of earlier drafts |
 | Plans | `POST /v1/plans` `{repo, goal, role?}` *(built)*: starts the chief of staff; `GET /v1/plans`, `GET /v1/plans/{id}` *(built)*; `POST /v1/plans/{id}/approve` *(built)*: one labelled issue per item for the intake |

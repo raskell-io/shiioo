@@ -22,7 +22,7 @@ It is built for one owner with an always-on machine (a Mac Studio, say), not for
 - **The office is one binary.** `shiioo` is the server (the record, the rules, the API and dashboard, the Telegram bot, the workers) and the node that runs the agents, in one process on your machine. Its data is one directory with an embedded database. No Postgres, no containers.
 - **The record is the only state.** Every run is an append-only, hash-chained event log: each model message, tool call, result, rule verdict and approval. Workers are stateless and hold fenced leases, so a crash, a sleeping laptop or a lost connection means the run resumes from its log, and a side effect never silently happens twice.
 - **Rules first, you second.** `rules.toml` says what agents may do without asking (allow / ask / deny per tool, command, path and repo). Before every tool call the harness asks Shiioo; most calls are decided at once, the rest wait for your tap. A dead server means deny, never an unguarded agent.
-- **Your phone is the interface, the desk is the big screen.** Telegram for delegating, approving and being told when something finished or needs you; a web dashboard over Tailscale for the live log, the diff and the buttons, one column on the phone and, on a wide screen, a desk with tabs, runs side by side and a ⌘K palette. You can also talk to an agent directly: send it a message mid-run, answer a run that waits for you, follow up on a finished one, or take it over and sit at its own terminal, with the rules still judging every command. No public address anywhere: the bot long-polls, the dashboard sits on your tailnet.
+- **Your phone is the interface, the desk is the big screen.** Telegram for delegating, approving and being told when something finished or needs you; a web dashboard over Tailscale for the live log, the diff, the buttons and a board of all work by where it stands, one column on the phone and, on a wide screen, a desk with tabs, runs side by side and a ⌘K palette. You can also talk to an agent directly: send it a message mid-run, answer a run that waits for you, follow up on a finished one, or take it over and sit at its own terminal, with the rules still judging every command. No public address anywhere: the bot long-polls, the dashboard sits on your tailnet.
 
 ## Status
 
@@ -32,8 +32,9 @@ It is built for one owner with an always-on machine (a Mac Studio, say), not for
 | Claude Code as a harness: headless, worktree and branch per run, resume after a crash | built, verified with the real binary |
 | Codex as a harness, same approval hook | built, verified with the real binary |
 | Rules (`rules.toml`), approvals via the harness hook, cancellation | built, verified live |
-| Telegram bot: `/run`, `/status`, `/log`, `/cancel`, `/capacity`, Allow / Deny buttons, notifications | built; tested against a fake Telegram server, live check pending |
+| Telegram bot: `/run`, `/status`, `/board`, `/log`, `/cancel`, `/capacity`, Allow / Deny buttons, notifications | built; tested against a fake Telegram server, live check pending |
 | The desk (web dashboard): what needs you in a sidebar, runs as tabs in up to three panes side by side, a ⌘K palette and a key for every action, a conversation-style live log, the diff and approval next to it, light and dark (AA contrast, tested), a phone layout | built, verified in a browser |
+| The board: every task and workflow by where it stands (queued, working, needs you, review, done, stopped, and a plan's backlog), with where it came from (issue, plan, routine, follow-up chain); `GET /v1/board`, a desk view with columns, sections on the phone, `/board` in Telegram | built; end to end over HTTP, checked in a browser |
 | Talking to an agent: messages mid-run (read at its next turn, or at once with Now), runs that park for your reply, follow-ups that continue a finished Claude Code or Codex run on its branch and session | built; verified live with Claude Code 2.1 and Codex 0.163 |
 | Taking over: Claude Code's or Codex's own terminal in the desk, resumed from the run's session, the rules still judging every command; hand back to let it carry on | built; verified live with Claude Code 2.1 and Codex 0.163 |
 | `shiioo install`: login service, keep-awake, token handling | built (macOS launchd; Linux systemd unit untested) |
@@ -65,7 +66,7 @@ shiioo --workspace ~/shiioo-office install         # login service, starts at bo
 Then, from your phone:
 
 - `/run myproject fix the flaky test in tests/net.rs and open a PR`
-- `/status`, `/log <run>`, `/cancel <run>`, `/capacity`
+- `/status`, `/board`, `/log <run>`, `/cancel <run>`, `/capacity`
 - Allow / Deny buttons when a command needs you; a message when a run ends.
 
 Or from a terminal, without the office:
