@@ -5,6 +5,7 @@
 
 import { el, esc, mark, MOD, stateLabel } from "../core.js";
 import { renderDiff } from "./diff.js";
+import { renderCard } from "./board.js";
 import { createLog } from "./log.js";
 
 /** Text colour on surface, as the CSS uses them; AA needs 4.5:1. */
@@ -17,6 +18,7 @@ export const PAIRS = [
   ["ok", "panel"], ["bad", "panel"], ["bad", "bad-soft"], ["panel", "ink"],
   ["ink", "frame"], ["muted", "frame"], ["ink", "side"], ["muted", "side"], ["faint", "side"],
   ["ink", "raise"], ["muted", "raise"], ["faint", "raise"], ["attn-ink", "raise"],
+  ["attn-ink", "bg"],
 ];
 const TOKENS = ["frame", "bg", "panel", "side", "raise", "sunk", "ink", "muted", "faint", "line", "accent", "accent-soft", "attn", "attn-soft", "attn-ink", "ok", "bad", "bad-soft", "add", "del"];
 const STATES = ["open", "waiting_approval", "parked", "needs_attention", "completed", "failed", "cancelled"];
@@ -109,6 +111,19 @@ function column(themeName, title) {
     <div class="side-foot" style="border:0;padding:12px 8px 4px"><div class="meter"><span>Claude 5h</span><span class="bar"><i style="width:42%"></i></span><span>42%</span></div>
     <div class="meter"><span>Codex 7d</span><span class="bar"><i class="high" style="width:86%"></i></span><span>86%</span></div>
     <div class="foot-row"><span class="live"><i></i>Live</span><span class="live off"><i></i>Reconnecting…</span></div></div></div>`);
+
+  const ago = (min) => Date.now() - min * 60000;
+  const card = (column, state, title, extra = {}) => renderCard({ id: title, run: "kit", column, state, title, repo: "myproject", runtime: "claude-code",
+    origin: { kind: "direct", label: "direct" }, runs: ["kit"], updated_at: ago(extra.min ?? 5), ...extra });
+  sec("Board", `<div class="kit-box" style="background:var(--bg)"><div class="b-cols" style="--cols:3;padding:0;overflow:visible">
+    <section class="b-col col-working"><h2>Working<span class="count">2</span></h2><div class="b-body" style="padding-bottom:0">
+      ${card("working", "open", "Fix the flaky test in tests/net.rs", { branch: "shiioo/5568cd6c", min: 1 })}
+      ${card("queued", "open", "Train the model", { detail: "waiting for spark", machine: "spark", origin: { kind: "routine", label: "routine nightly" } })}</div></section>
+    <section class="b-col col-needs_you"><h2>Needs you<span class="count">1</span></h2><div class="b-body" style="padding-bottom:0">
+      ${card("needs_you", "waiting_approval", "Release notes", { detail: "Bash: git push origin shiioo/5568cd6c", origin: { kind: "plan", label: "plan 1a2b3c4d · #12" } })}</div></section>
+    <section class="b-col col-done"><h2>Done<span class="count">2</span></h2><div class="b-body" style="padding-bottom:0">
+      ${card("done", "completed", "Bump dependencies", { runs: ["a", "b"], min: 180 })}
+      ${card("stopped", "failed", "Docs pass", { detail: "tests failed", min: 600 })}<p class="b-older">3 older than a week</p></div></section></div></div>`);
 
   const logBox = el(`<div class="kit-box" style="padding:20px 20px 4px"></div>`);
   sec("Log", logBox);

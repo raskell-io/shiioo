@@ -31,6 +31,10 @@ pub enum Command {
     },
     /// `/status`
     Status,
+    /// `/board [<repo or plan>]`: the work by where it stands.
+    Board {
+        filter: Option<String>,
+    },
     /// `/roles`: the configured roles.
     Roles,
     /// `/routines`: the configured routines and when they fire next.
@@ -107,6 +111,10 @@ pub fn parse_command(text: &str, known_repos: &[String]) -> Command {
         ("run", "") => Command::Unknown(text.to_owned()),
         ("run", rest) => parse_run(rest, known_repos),
         ("status", _) => Command::Status,
+        ("board", "") => Command::Board { filter: None },
+        ("board", filter) => Command::Board {
+            filter: Some(filter.to_owned()),
+        },
         ("roles", _) => Command::Roles,
         ("machines", _) => Command::Machines,
         ("files", "") | ("get", "") => Command::Unknown(text.to_owned()),
@@ -345,6 +353,14 @@ mod tests {
                 },
             ),
             ("/machines", Command::Machines),
+            ("/board", Command::Board { filter: None }),
+            ("/board@shiioo_bot", Command::Board { filter: None }),
+            (
+                "/board  myproject ",
+                Command::Board {
+                    filter: Some("myproject".into()),
+                },
+            ),
             ("/files abcd", Command::Files { run: "abcd".into() }),
             (
                 "/get abcd out/cover.png",

@@ -29,6 +29,7 @@ Detailed designs, one per area. Each section is marked *(built)*, *(planned)* or
 | [Deployment](design/deployment.md) | The office on one Mac (`install`, keep-awake, Tailscale), several machines, config, observability, upgrades, backups |
 | [Conversation](design/conversation.md) | *Requirements draft.* Talking to Shiioo: one remembered thread, voice notes, delegation from the conversation |
 | [Brains](design/brains.md) | The owner's knowledge bases on the office machine: context for new runs, `shiioo brain` lookups and captures through the rules |
+| [The board](design/board.md) | Tasks and workflows by where they stand: columns that follow run state, origins, plans' progress, on the desk, the phone and Telegram |
 | [The desk](design/desk.md) | *Partly built: the desk layout, structured log, messages, parking and follow-ups.* The web UI on a wide screen, instructing an employee mid-run, taking over its session in a terminal; the API a native app will use |
 
 ## Crates

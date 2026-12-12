@@ -42,6 +42,7 @@ The loop keeps `offset = max(offset, update_id + 1)` and sends it with the next 
 | `/run <repo> <task…>` where `<repo>` is a known label | `Run { repo: Some(label), task }` | `start_run(Some(label), task)` |
 | `/run <task…>` | `Run { repo: None, task }` | `start_run(None, task)` |
 | `/status` | `Status` | `status()` |
+| `/board [<repo or plan>]` | `Board { filter }` | `board(filter)` (default: an error reply) |
 | `/capacity` | `Capacity` | `capacity()` |
 | `/log <run-id-or-prefix>` | `Log { run }` | `log(run)` |
 | `/cancel <run-id-or-prefix>` | `Cancel { run }` | `cancel(run)` |

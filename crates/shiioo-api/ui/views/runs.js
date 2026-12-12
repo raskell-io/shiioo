@@ -47,7 +47,7 @@ export function createHome({ extra = false } = {}) {
 
 function createPhoneList() {
   const root = el(`<div class="phone"></div>`);
-  const top = el(`<div class="ph-top"><a class="brand" href="#">shiioo</a><button class="btn" type="button">New task</button></div>`);
+  const top = el(`<div class="ph-top"><a class="brand" href="#">shiioo</a><span class="grow"></span><a class="btn quiet" href="#board">Board</a><button class="btn" type="button">New task</button></div>`);
   top.querySelector("button").addEventListener("click", () => openNewTask());
   const list = el(`<div class="ph-list"></div>`);
   root.append(top, list);

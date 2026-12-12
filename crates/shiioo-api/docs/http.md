@@ -433,6 +433,44 @@ the owner in the last 24 hours, approvals waiting, runs still going,
 `shiioo/*` branches with unmerged commits per repository, capacity, the
 next routines.
 
+### `GET /v1/board` → `200`, `Board`
+
+Every piece of work by where it stands, computed from the log on each
+request (design: `docs/design/board.md`). Query: `repo` (a repository
+label) and `plan` (a plan id or a prefix of 4+ characters; unknown or too
+short is `404`).
+
+```json
+{
+  "generated_at": 1765500000000,
+  "repo": null,
+  "plan": null,
+  "columns": [
+    { "id": "needs_you", "title": "Needs you", "older": 0, "cards": [
+      { "id": "<run>", "run": "<run>", "column": "needs_you", "title": "Release notes",
+        "state": "waiting_approval", "detail": "Bash: git push origin main",
+        "repo": "myproject", "runtime": "claude-code", "branch": "shiioo/1a2b3c4d",
+        "origin": { "kind": "plan", "label": "plan 9f8e7d6c · #12", "plan": "<plan>", "issue": 12 },
+        "runs": ["<run>"], "created_at": 1765490000000, "updated_at": 1765499000000 } ] }
+  ],
+  "repos": ["myproject"],
+  "plans": [ { "id": "<plan>", "short": "9f8e7d6c", "repo": "myproject", "goal": "Ship v0.3",
+               "status": "approved", "items": 5, "progress": {}, "done": 0 } ]
+}
+```
+
+- `columns` always holds all seven, in this order: `backlog`, `queued`,
+  `working`, `needs_you`, `review`, `done`, `stopped`. `done` and
+  `stopped` keep the last 7 days; `older` counts the rest.
+- A card is a follow-up chain: `run` is its newest run (what to open),
+  `runs` the chain oldest first, `title` and `origin` from the first run.
+  Backlog cards have no `run`; their `id` is `plan:<plan>:<item>`.
+- `state` is the newest run's `status.state`, `backlog` for a plan item
+  not started, `proposed` for a planning run whose plan awaits approval.
+- `origin.kind`: `direct`, `issue`, `plan`, `routine`.
+- With `plan`, `plan` is that plan with `progress` (items per column, all
+  history) and `done` (Done plus Review).
+
 ### `GET /v1/roles` → `200`, `[Role]`
 
 The configured `[[roles]]`.

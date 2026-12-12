@@ -54,9 +54,39 @@ pub struct RoutineState {
     pub last_fired: BTreeMap<String, u64>,
     #[serde(default)]
     pub last_report: Option<u64>,
+    /// The runs routines started, oldest first (the newest
+    /// [`RoutineState::KEEP_RUNS`]), so the board can name a run's routine.
+    #[serde(default)]
+    pub runs: Vec<RoutineRun>,
+}
+
+/// A run a routine started.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RoutineRun {
+    pub run: String,
+    pub routine: String,
 }
 
 impl RoutineState {
+    pub const KEEP_RUNS: usize = 500;
+
+    /// Remembers that `routine` started `run`, forgetting the oldest beyond
+    /// [`Self::KEEP_RUNS`].
+    pub fn remember_run(&mut self, run: String, routine: String) {
+        self.runs.push(RoutineRun { run, routine });
+        let excess = self.runs.len().saturating_sub(Self::KEEP_RUNS);
+        self.runs.drain(..excess);
+    }
+
+    /// The routine that started `run`, if one did (and it is still kept).
+    pub fn routine_of(&self, run: &str) -> Option<&str> {
+        self.runs
+            .iter()
+            .rev()
+            .find(|r| r.run == run)
+            .map(|r| r.routine.as_str())
+    }
+
     pub fn load(path: &Path) -> Result<Self, std::io::Error> {
         match std::fs::read(path) {
             Ok(bytes) => serde_json::from_slice(&bytes).map_err(std::io::Error::other),
@@ -112,8 +142,20 @@ mod tests {
         let mut state = RoutineState::default();
         state.last_fired.insert("nightly".into(), 1_700_000_000_000);
         state.last_report = Some(1_700_000_100_000);
+        state.remember_run("abcd".into(), "nightly".into());
+        assert_eq!(state.routine_of("abcd"), Some("nightly"));
+        assert_eq!(state.routine_of("ef01"), None);
         state.save(&path).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(RoutineState::load(&path).unwrap_or_else(|e| panic!("{e}")), state);
+        assert_eq!(
+            RoutineState::load(&path).unwrap_or_else(|e| panic!("{e}")),
+            state
+        );
+        for i in 0..RoutineState::KEEP_RUNS + 3 {
+            state.remember_run(format!("run{i}"), "nightly".into());
+        }
+        assert_eq!(state.runs.len(), RoutineState::KEEP_RUNS);
+        assert_eq!(state.routine_of("abcd"), None);
+        assert_eq!(state.routine_of("run3"), Some("nightly"));
     }
 
     #[test]

@@ -34,6 +34,8 @@ export const COMMANDS = [
   { id: "next", group: "Office", title: "Next run that needs you", keys: ["j"], label: "J",
     when: () => allRuns().some((r) => needsYou(r.status.state)), run: nextNeedsYou },
   { id: "home", group: "Office", title: "Home", keys: ["h"], label: "H", run: () => desk.show(null) },
+  { id: "board", group: "Office", title: "Board: all work by where it stands", keys: ["b"], label: "B",
+    when: () => !location.hash.startsWith("#board"), run: () => { location.hash = "board"; } },
   { id: "palette", group: "Office", title: "Search runs and commands", label: `${MOD} K`, hidden: true },
   { id: "help", group: "Office", title: "Keyboard shortcuts", keys: ["?"], label: "?", run: () => document.dispatchEvent(new CustomEvent("shiioo:help")) },
 

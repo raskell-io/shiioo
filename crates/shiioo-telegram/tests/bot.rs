@@ -42,6 +42,7 @@ async fn telegram(
             0 => json!([
                 { "update_id": 1, "message": { "message_id": 10, "from": { "id": OWNER }, "chat": { "id": OWNER }, "text": "/status" } },
                 { "update_id": 2, "message": { "message_id": 11, "from": { "id": STRANGER }, "chat": { "id": STRANGER }, "text": "/status" } },
+                { "update_id": 4, "message": { "message_id": 13, "from": { "id": OWNER }, "chat": { "id": OWNER }, "text": "/board myproject" } },
             ]),
             1 => json!([
                 { "update_id": 3, "callback_query": {
@@ -112,6 +113,11 @@ impl Office for RecordingOffice {
         Box::pin(async { "all quiet".into() })
     }
 
+    fn board(&self, filter: Option<String>) -> BoxFuture<'_, Result<String, String>> {
+        lock(&self.calls).push(format!("board {filter:?}"));
+        Box::pin(async { Ok("📌 Board · myproject".into()) })
+    }
+
     fn capacity(&self) -> BoxFuture<'_, String> {
         lock(&self.calls).push("capacity".into());
         Box::pin(async { "plenty".into() })
@@ -165,11 +171,19 @@ async fn dispatches_owner_commands_and_button_presses() {
         "the stranger's /status is ignored: {calls:?}"
     );
     assert!(calls.contains(&"decide abc true".to_string()), "{calls:?}");
+    assert!(
+        calls.contains(&"board Some(\"myproject\")".to_string()),
+        "{calls:?}"
+    );
 
     let sent = fake.calls("sendMessage");
     assert!(
         sent.iter()
             .any(|b| b["chat_id"] == OWNER && b["text"] == "all quiet"),
+        "{sent:?}"
+    );
+    assert!(
+        sent.iter().any(|b| b["text"] == "📌 Board · myproject"),
         "{sent:?}"
     );
     assert!(sent.iter().all(|b| b["chat_id"] == OWNER));

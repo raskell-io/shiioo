@@ -24,6 +24,7 @@ Status: *(built)*. The client, commands, long-poll loop and notifier are in `cra
 | plain text, e.g. `fix the flaky test in net.rs` | Starts a run with that task. With one repo under `[repos]` it is used; with several the bot asks you to use `/run <repo> …`; with none the run has no repository. The employee is chosen by capacity (`auto`). Reply: `▶️ <id> started on <repo> (<employee>): <task>` and the branch. |
 | `/run <repo> <task…>` | Same, on a named repo. `<repo>` is one of the labels from `/repos`; if the first word isn't a label, the whole text is the task. |
 | `/status` | The 15 most recently updated runs, one line each: state glyph, id prefix, task, and what a waiting run waits for; then the capacity line. *(built)* |
+| `/board [<repo or plan>]` | The [board](board.md) as text: a count per column (Needs you, Working, Queued, Review, Backlog when there is one, Done and Stopped of the last week), then the items in Needs you (with what they wait for), Working and Review with their id prefixes. A repo label filters by repository; anything else is read as a plan id. *(built)* |
 | `/capacity` | How much of each subscription's five-hour and seven-day window is used, and when it resets. *(built)* |
 | `/log <run>` | The run's last 25 steps, one line each. Accepts an id prefix (4+ characters). *(built)* |
 | `/cancel <run>` | Asks the run to stop at its next step boundary (`CancelRequested`). *(built)* |

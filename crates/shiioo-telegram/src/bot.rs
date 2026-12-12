@@ -31,6 +31,12 @@ pub trait Office: Send + Sync {
         task: String,
     ) -> BoxFuture<'_, Result<String, String>>;
     fn status(&self) -> BoxFuture<'_, String>;
+    /// The board: counts per column, then what needs the owner, what is
+    /// being worked on and what awaits review. `filter` is a repo label
+    /// or a plan id.
+    fn board(&self, filter: Option<String>) -> BoxFuture<'_, Result<String, String>> {
+        Box::pin(async move { Err(format!("no board ({filter:?})")) })
+    }
     /// The files a run produced, one line each.
     fn files(&self, run: String) -> BoxFuture<'_, Result<String, String>> {
         Box::pin(async move { Err(format!("no files for {run}")) })
@@ -93,6 +99,7 @@ pub fn help_text() -> &'static str {
      /plan [<repo>] <goal> – the chief of staff breaks a goal into issues\n\
      /plan approve <id> – create the issues; /plan show <id>, /plans\n\
      /status – what everyone is doing\n\
+     /board [<repo or plan>] – the work by where it stands\n\
      /report – the morning report, now\n\
      /routines – scheduled work; /routine <name> fires one now\n\
      /roles – roles you can name with @\n\
@@ -241,6 +248,10 @@ async fn reply_to(office: &dyn Office, command: Command) -> String {
             Err(e) => format!("Couldn't enroll: {e}"),
         },
         Command::Status => office.status().await,
+        Command::Board { filter } => match office.board(filter).await {
+            Ok(text) => text,
+            Err(e) => format!("⚠️ {e}"),
+        },
         Command::Roles => office.roles().await,
         Command::Routines => office.routines().await,
         Command::Routine { name } => match office.fire_routine(name).await {

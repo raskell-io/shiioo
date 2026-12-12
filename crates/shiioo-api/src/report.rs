@@ -121,43 +121,28 @@ fn push_group(out: &mut String, mark: &str, what: &str, runs: &[&RunView]) {
     }
 }
 
-/// `shiioo/*` branches of `repo` that have commits HEAD does not.
+/// `shiioo/*` branches of `repo` that have commits HEAD does not (one
+/// `git` call, so the board can ask on every request).
 pub async fn unmerged_branches(repo: &Path) -> Vec<String> {
     let out = tokio::process::Command::new("git")
         .arg("-C")
         .arg(repo)
         .args([
             "for-each-ref",
+            "--no-merged=HEAD",
             "--format=%(refname:short)",
             "refs/heads/shiioo/",
         ])
         .output()
         .await;
     let Ok(out) = out else { return Vec::new() };
-    let mut names = Vec::new();
-    for branch in String::from_utf8_lossy(&out.stdout).lines() {
-        let branch = branch.trim();
-        if branch.is_empty() {
-            continue;
-        }
-        let count = tokio::process::Command::new("git")
-            .arg("-C")
-            .arg(repo)
-            .args(["rev-list", "--count", &format!("HEAD..{branch}")])
-            .output()
-            .await;
-        let ahead = count
-            .ok()
-            .and_then(|c| {
-                String::from_utf8_lossy(&c.stdout)
-                    .trim()
-                    .parse::<u64>()
-                    .ok()
-            })
-            .unwrap_or(0);
-        if ahead > 0 {
-            names.push(branch.to_owned());
-        }
+    if !out.status.success() {
+        return Vec::new();
     }
-    names
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(str::trim)
+        .filter(|b| !b.is_empty())
+        .map(str::to_owned)
+        .collect()
 }

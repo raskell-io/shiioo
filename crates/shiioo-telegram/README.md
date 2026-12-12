@@ -16,7 +16,7 @@ The owner's phone. A deliberately small Telegram Bot API client over plain HTTP,
 | `BotInfo`, `Update`, `UpdateKind::{Message, Callback, Other}`, `InlineKeyboard`, `InlineButton`, `TelegramError` | Wire types. `TelegramError` is `Http`, `Api { code, description }` or `Decode`. |
 | `Command` | `Run { repo, task }`, `Status`, `Capacity`, `Log { run }`, `Cancel { run }`, `Repos`, `Help`, `Approve { approval }`, `Deny { approval }`, `Unknown(text)`. |
 | `parse_command(text, known_repos)`, `parse_callback(data)`, `approval_keyboard(approval_id)` | Text to command; button data to command; the Allow / Deny keyboard. |
-| `Office` | What the bot asks the server for: `repos`, `start_run`, `status`, `capacity`, `log`, `cancel`, `decide`. Replies are plain text. |
+| `Office` | What the bot asks the server for: `repos`, `start_run`, `status`, `board`, `capacity`, `log`, `cancel`, `decide`. Replies are plain text. |
 | `run_bot(bot, owner_chat_id, office)` | The poll loop. Runs until dropped, never panics, retries with backoff. |
 | `Notifier::new(bot, owner_chat_id)` | `notify(text)`, `ask_approval(approval_id, text) -> message_id`, `resolve_approval(message_id, original_text, outcome)`. |
 | `chunks(text, max)`, `help_text()`, `BoxFuture` | Message splitting at line boundaries; the `/help` reply; the future type `Office` returns. |
@@ -45,7 +45,7 @@ notifier.resolve_approval(msg, "…", "⌛ expired").await?;
 cargo test -p shiioo-telegram
 ```
 
-Integration tests start a fake that serves `POST /bot{token}/{method}`, feed one batch of updates (an owner `/status`, a stranger's `/status`, an owner button press), and assert the office saw exactly the owner's command and decision, the stranger was ignored, and the approval message was edited with `allowed by you`. A second test checks `ask_approval` sends the two buttons. Unit tests cover the command table, callback parsing, the keyboard, chunking and update parsing.
+Integration tests start a fake that serves `POST /bot{token}/{method}`, feed one batch of updates (an owner `/status`, a stranger's `/status`, an owner `/board myproject`, an owner button press), and assert the office saw exactly the owner's command and decision, the stranger was ignored, and the approval message was edited with `allowed by you`. A second test checks `ask_approval` sends the two buttons. Unit tests cover the command table, callback parsing, the keyboard, chunking and update parsing.
 
 ## Invariants
 
