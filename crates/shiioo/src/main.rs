@@ -1737,6 +1737,18 @@ impl shiioo_telegram::Office for TelegramOffice {
         Box::pin(async move { self.state.plans_text() })
     }
 
+    fn board(
+        &self,
+        filter: Option<String>,
+    ) -> shiioo_telegram::BoxFuture<'_, Result<String, String>> {
+        Box::pin(async move {
+            self.state
+                .board_text(filter.as_deref())
+                .await
+                .map_err(|e| e.to_string())
+        })
+    }
+
     fn status(&self) -> shiioo_telegram::BoxFuture<'_, String> {
         Box::pin(async move {
             let runs = match self.state.list_runs().await {
