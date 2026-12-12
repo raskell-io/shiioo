@@ -207,6 +207,13 @@ pub enum Payload {
         subject: String,
         message_id: String,
     },
+    /// A run wrote an observation into one of the office's brains
+    /// (`shiioo brain capture`), after the rules allowed it. Written by the
+    /// server, without the lease.
+    BrainCaptured {
+        brain: String,
+        text: String,
+    },
     /// The worker has nothing to do until something arrives: `input` (a
     /// `UserMessage`) for now; `timer` with `wake_at` later. Appending it
     /// ends the writer's lease, so a parked run holds no lease and any
@@ -259,6 +266,7 @@ impl Payload {
                 | Payload::InterruptRequested { .. }
                 | Payload::TakeoverRequested { .. }
                 | Payload::MailSent { .. }
+                | Payload::BrainCaptured { .. }
         )
     }
 }

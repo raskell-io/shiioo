@@ -154,6 +154,7 @@ export function createLog(box, { onDecide }) {
       case "run_parked": if (p.waiting_for !== "takeover") sys(ev, "Waiting for your reply"); break;
       case "secret_redacted": sys(ev, `Kept secret <code>${esc(p.name)}</code> out of the log`); break;
       case "mail_sent": sys(ev, `Sent mail to ${esc((p.to || []).join(", "))}: ${esc(p.subject)}`); break;
+      case "brain_captured": sys(ev, `Noted in brain <code>${esc(p.brain)}</code>: ${esc(p.text)}`); break;
       case "harness_result": cost += Number(p.cost_usd || 0); break;
       case "run_completed": stopOpen(); end(ev, `<b>Done</b> · ${esc(span(ev.recorded_at - started))}${cost >= 0.005 ? ` · $${cost.toFixed(2)}` : ""}`); break;
       case "run_failed": stopOpen(); end(ev, `<b>Failed</b> · ${esc(p.reason)}`, "failed"); break;

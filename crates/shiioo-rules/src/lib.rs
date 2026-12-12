@@ -269,10 +269,26 @@ impl RuleSet {
             "realpath *",
             "seq *",
             "expr *",
+            // The office's brains: the office judges each call again as
+            // `brain.<op>` below, so the shell command need not ask.
+            "shiioo brain find *",
+            "shiioo brain show *",
+            "shiioo brain context*",
+            "shiioo brain capture *",
         ] {
             rules.push(shell(command, Decision::Allow, None));
         }
         rules.push(tools(&["mail.send"], Decision::Ask, "sends mail"));
+        rules.push(tools(
+            &["brain.context", "brain.find", "brain.show"],
+            Decision::Allow,
+            "reads the owner's brain for this repository",
+        ));
+        rules.push(tools(
+            &["brain.capture"],
+            Decision::Allow,
+            "appends an observation to a brain's inbox",
+        ));
         rules.push(tools(
             &[
                 "Read",
@@ -656,6 +672,32 @@ reason = "pushes leave the machine"
 
         let v = judge(&set, "Bash", &shell("cargo build && cargo test"));
         assert_eq!(v.decision, Decision::Allow);
+    }
+
+    #[test]
+    fn the_brains_are_allowed_by_default() {
+        let set = RuleSet::defaults();
+        for command in [
+            "shiioo brain find release process",
+            "shiioo brain show project.x",
+            "shiioo brain context",
+            "shiioo brain context --brain notes",
+            "shiioo brain capture \"the tests need a running postgres\"",
+            "shiioo brain capture --brain notes \"a; b\"",
+        ] {
+            let v = judge(&set, "Bash", &shell(command));
+            assert_eq!(v.decision, Decision::Allow, "{command}: {}", v.reason);
+        }
+        for tool in ["brain.context", "brain.find", "brain.show", "brain.capture"] {
+            assert_eq!(judge(&set, tool, &json!({})).decision, Decision::Allow, "{tool}");
+        }
+        // Only the brain itself: something chained after it is judged on its own.
+        let v = judge(&set, "Bash", &shell("shiioo brain find x; git push origin y"));
+        assert_eq!(v.decision, Decision::Ask);
+        let v = judge(&set, "Bash", &shell("shiioo brain find x && sudo ls"));
+        assert_eq!(v.decision, Decision::Deny);
+        let v = judge(&set, "Bash", &shell("shiioo mail send --to a@b --subject x"));
+        assert_eq!(v.decision, Decision::Ask);
     }
 
     #[test]

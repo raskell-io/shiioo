@@ -8,6 +8,8 @@
 //! crate). Kill the process at any point and the runs continue from their
 //! logs on the next start.
 
+mod brain;
+
 use clap::{Parser, Subcommand};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -117,6 +119,16 @@ enum Command {
         action: MailAction,
         /// The office's API when not inside a run (SHIIOO_SERVER_URL).
         #[arg(long, default_value = "http://127.0.0.1:7878")]
+        server: String,
+    },
+    /// Ask the office's brains ([[brains]] in config.toml). From a run, the
+    /// run's repository is the scope and the rules apply; from a terminal,
+    /// name the repository with --repo.
+    Brain {
+        #[command(subcommand)]
+        action: brain::BrainAction,
+        /// The office's API when not inside a run (SHIIOO_SERVER_URL).
+        #[arg(long, global = true, default_value = "http://127.0.0.1:7878")]
         server: String,
     },
     /// The machines (nodes) enrolled with the office. Talks to the running
@@ -313,6 +325,7 @@ async fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
         Command::Secret { action } => return secret_command(&data, action),
         Command::Sandbox { action } => return sandbox_command(&data, action).await,
         Command::Mail { action, server } => return mail_command(&data, &server, action).await,
+        Command::Brain { action, server } => return brain::command(&data, &server, action).await,
         _ => {}
     }
     let store = Arc::new(RedbStore::open(data.join("shiioo.redb"))?);
@@ -468,7 +481,8 @@ async fn run(cli: Cli) -> Result<ExitCode, Box<dyn std::error::Error>> {
         | Command::Machines { .. }
         | Command::Secret { .. }
         | Command::Sandbox { .. }
-        | Command::Mail { .. } => Ok(ExitCode::SUCCESS),
+        | Command::Mail { .. }
+        | Command::Brain { .. } => Ok(ExitCode::SUCCESS),
     }
 }
 
@@ -980,6 +994,10 @@ async fn serve(
         .mail
         .mailer(&*secrets)?
         .map(|m| Arc::new(MailerSender(m)) as Arc<dyn MailSender>);
+    let brains = shiioo_api::Brains::from_config(&config.brains)?;
+    if !brains.is_empty() {
+        println!("brains: {}", brains.summary());
+    }
     let state = ApiState::with_options(
         store,
         workers,
@@ -1010,6 +1028,7 @@ async fn serve(
             intake_label: config.intake.label.clone(),
             worktrees: Some(data.join("worktrees")),
             mail: mailer,
+            brains,
             ..ApiOptions::default()
         },
     );
@@ -1145,6 +1164,8 @@ struct Config {
     routines: Vec<Routine>,
     report: ReportSection,
     mail: MailSection,
+    /// The owner's knowledge bases on this machine (`docs/design/brains.md`).
+    brains: Vec<shiioo_api::BrainConfig>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -1425,6 +1446,30 @@ mode = "allowlist"
 # from = "Shiioo <office@example.com>"
 # user = "office@example.com"
 # password = "secret:smtp-password"   # shiioo secret set smtp-password
+
+# Brains: knowledge bases on this machine. A new run on a repository a brain
+# serves gets its context in the instructions; during the run the agent
+# uses `shiioo brain find|show|context|capture`, which the office answers
+# in that repository through the rules (brain.find and friends; capture is
+# allowed by default, make it `ask` in rules.toml to approve each one).
+# [[brains]]
+# name = "me"
+# kind = "brain"                 # the `brain` CLI, run in the repository
+# # binary = "~/.cargo/bin/brain"  # default: `brain` on PATH, then ~/.cargo/bin
+# # repos = ["myproject"]        # default: every repository
+# [[brains]]
+# name = "notes"
+# kind = "markdown"              # a folder of markdown notes
+# dir = "~/notes"
+# # entry = "INDEX.md"           # the context; default INDEX.md, then README.md
+# # inbox = "inbox.md"           # where captures are appended
+# [[brains]]
+# name = "wiki"
+# kind = "command"               # any tool, as argument lists (no shell)
+# # placeholders: {dir} (the repository) {repo} {run} {query} {id} {text}
+# find = ["wiki", "search", "--in", "{dir}", "{query}"]
+# show = ["wiki", "page", "{id}"]
+# # timeout_secs = 10
 
 # Roles: reusable agent configurations. `/run @reviewer <repo> <task>`.
 # [[roles]]

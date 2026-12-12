@@ -36,12 +36,16 @@
 //!   `GET /v1/runs/{id}/artifacts/{path}` downloads one.
 //! - `POST /v1/mail/send` sends a mail for a run (through the rules and the
 //!   owner's approval) or for the owner.
+//! - `POST /v1/brain/{op}` (`context`, `find`, `show`, `capture`) asks the
+//!   office's brains, in the run's repository and through the rules, or for
+//!   the owner in a named repository.
 //! - `GET  /` serves the mobile dashboard (`ui/`), which calls the API with the token.
 //!
 //! Everything except `GET /v1/health` and the dashboard files needs
 //! `Authorization: Bearer <token>`.
 
 pub mod artifacts;
+pub mod brains;
 pub mod employees;
 pub mod isolation;
 pub mod machines;
@@ -54,6 +58,7 @@ pub mod schedule;
 pub mod takeover;
 
 pub use artifacts::Artifact;
+pub use brains::{BrainAnswer, BrainBody, BrainConfig, BrainOp, BrainSource, Brains};
 use axum::extract::{Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
@@ -158,6 +163,9 @@ pub struct ApiOptions {
     pub worktrees: Option<PathBuf>,
     /// Sends mail for `POST /v1/mail/send`. None: the office has no mail.
     pub mail: Option<Arc<dyn MailSender>>,
+    /// The owner's knowledge bases (`[[brains]]`): their context goes into
+    /// new runs' instructions, and runs query them through `/v1/brain`.
+    pub brains: Brains,
     /// Where the harnesses keep their session files, for importing what
     /// happened during a takeover. None = `HOME` and the harnesses' own
     /// environment variables.
@@ -184,6 +192,7 @@ impl Default for ApiOptions {
             intake_label: "shiioo".into(),
             worktrees: None,
             mail: None,
+            brains: Brains::default(),
             harness_homes: None,
             takeover_detach: std::time::Duration::from_secs(30 * 60),
         }
@@ -1300,6 +1309,14 @@ impl<S: EventStore + 'static> ApiState<S> {
                 "no enrolled machine matches {selector}; /machines lists them"
             )));
         }
+        let mut spec = spec;
+        if let Some(preamble) = self.brain_preamble(&spec).await {
+            let system = &mut spec.agent.system;
+            if !system.is_empty() {
+                system.push_str("\n\n");
+            }
+            system.push_str(&preamble);
+        }
         let spec = serde_json::to_value(&spec).map_err(|e| ApiError::Internal(e.to_string()))?;
         let run_id = self.store.create_run(spec).await?;
         self.spawn_drive(run_id);
@@ -2011,6 +2028,9 @@ pub fn describe(ev: &Event) -> String {
         Payload::MailSent { to, subject, .. } => {
             format!("mail sent to {}: {subject}", to.join(", "))
         }
+        Payload::BrainCaptured { brain, text } => {
+            format!("captured in brain {brain}: {}", one_line(&Value::from(text.as_str()), 120))
+        }
         Payload::RunParked { waiting_for, .. } => format!("parked, waiting for {waiting_for}"),
         Payload::RunWoken { reason } => format!("woken by {reason}"),
         Payload::RunCompleted { output } => format!("completed: {}", one_line(output, 140)),
@@ -2066,6 +2086,7 @@ pub fn router<S: EventStore + 'static>(state: Arc<ApiState<S>>) -> Router {
         .route("/v1/runs/{id}/artifacts", get(list_artifacts::<S>))
         .route("/v1/runs/{id}/artifacts/{*path}", get(get_artifact::<S>))
         .route("/v1/mail/send", post(send_mail::<S>))
+        .route("/v1/brain/{op}", post(brain_op::<S>))
         .route("/v1/approvals/{id}", post(decide::<S>))
         .route("/v1/capacity", get(capacity::<S>))
         .route("/v1/report", get(report::<S>))
@@ -2546,6 +2567,14 @@ async fn send_mail<S: EventStore + 'static>(
     Json(body): Json<SendMail>,
 ) -> Result<Json<MailOutcome>, ApiError> {
     Ok(Json(state.send_mail(body.run, body.mail).await?))
+}
+
+async fn brain_op<S: EventStore + 'static>(
+    State(state): State<Arc<ApiState<S>>>,
+    Path(op): Path<String>,
+    Json(body): Json<BrainBody>,
+) -> Result<Json<BrainAnswer>, ApiError> {
+    Ok(Json(state.brain(&op, body).await?))
 }
 
 async fn report<S: EventStore + 'static>(

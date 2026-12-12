@@ -93,13 +93,15 @@ Ask:
 | `cargo publish*` | publishes a crate |
 | `npm publish*` | publishes a package |
 
-Allowed, no reason recorded (the verdict describes the rule instead): `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit *`, `git checkout *`, `git switch *`, `git branch*`, `git stash*`, `git fetch*`, `git pull*`, `git worktree*`, the read-only git queries `git tag` (bare, `-l*`, `--list*`, `-n*`), `git describe*`, `git remote` (bare, `-v`, `show*`), `git rev-parse*`, `git rev-list*`, `git ls-files*`, `git ls-tree*`, `git blame*`, `git shortlog*`, `git cat-file*`, `git config --get*`/`-l*`/`--list*`; the toolchains `cargo *`, `npm *`, `pnpm *`, `yarn *`, `npx *`, `python*`, `pytest*`, `make*`; and the shell utilities `ls*`, `cat *`, `pwd*`, `echo *`, `grep *`, `rg *`, `find *`, `head *`, `tail *`, `wc *`, `sed *`, `awk *`, `which *`, `env*`, `mkdir *`, `touch *`, `cp *`, `mv *`, `printf *`, `test *`, `true`, `cd *`, `tree*`, `file *`, `stat *`, `du *`, `df *`, `date*`, `uname*`, `sort *`, `uniq *`, `cut *`, `tr *`, `diff *`, `jq *`, `nl *`, `od *`, `xxd *`, `shasum *`, `sha256sum *`, `md5 *`, `basename *`, `dirname *`, `realpath *`, `seq *`, `expr *`. `git tag <name>` (creating a tag) and `git remote add` are not matched and ask.
+Allowed, no reason recorded (the verdict describes the rule instead): `git status*`, `git diff*`, `git log*`, `git show*`, `git add *`, `git commit *`, `git checkout *`, `git switch *`, `git branch*`, `git stash*`, `git fetch*`, `git pull*`, `git worktree*`, the read-only git queries `git tag` (bare, `-l*`, `--list*`, `-n*`), `git describe*`, `git remote` (bare, `-v`, `show*`), `git rev-parse*`, `git rev-list*`, `git ls-files*`, `git ls-tree*`, `git blame*`, `git shortlog*`, `git cat-file*`, `git config --get*`/`-l*`/`--list*`; the toolchains `cargo *`, `npm *`, `pnpm *`, `yarn *`, `npx *`, `python*`, `pytest*`, `make*`; and the shell utilities `ls*`, `cat *`, `pwd*`, `echo *`, `grep *`, `rg *`, `find *`, `head *`, `tail *`, `wc *`, `sed *`, `awk *`, `which *`, `env*`, `mkdir *`, `touch *`, `cp *`, `mv *`, `printf *`, `test *`, `true`, `cd *`, `tree*`, `file *`, `stat *`, `du *`, `df *`, `date*`, `uname*`, `sort *`, `uniq *`, `cut *`, `tr *`, `diff *`, `jq *`, `nl *`, `od *`, `xxd *`, `shasum *`, `sha256sum *`, `md5 *`, `basename *`, `dirname *`, `realpath *`, `seq *`, `expr *`; and the office's brains, `shiioo brain find *`, `shiioo brain show *`, `shiioo brain context*`, `shiioo brain capture *` (the office judges each call again as `brain.<op>`). `git tag <name>` (creating a tag) and `git remote add` are not matched and ask.
 
 Tool rules:
 
 | Tools | Decision | Reason |
 |---|---|---|
 | `mail.send` | ask | sends mail (a run asking the office to send on its behalf) |
+| `brain.context`, `brain.find`, `brain.show` | allow | reads the owner's brain for this repository ([brains](../../../docs/design/brains.md)) |
+| `brain.capture` | allow | appends an observation to a brain's inbox; put an `ask` rule above it to approve each capture |
 | `Read`, `Glob`, `Grep`, `LS`, `WebFetch`, `WebSearch`, `TodoWrite`, `ToolSearch`, `NotebookRead`, `read_file` | allow | read-only |
 | `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `write_file`, with `path = "{workspace}/*"` | allow | edits inside the run's worktree |
 
