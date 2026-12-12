@@ -166,6 +166,27 @@ builds a `shiioo_mail::Mailer`; `serve` wraps it as `ApiOptions.mail`. Without
 `smtp_host` or `outbox_dir` the office has no mail and `POST /v1/mail/send`
 answers 409.
 
+### `[[brains]]`
+
+```toml
+[[brains]]
+name = "me"
+kind = "brain"            # the `brain` CLI; binary = "…" to point at it
+[[brains]]
+name = "notes"
+kind = "markdown"
+dir = "~/notes"           # entry = "INDEX.md", inbox = "inbox.md"
+repos = ["web"]           # default: every repository
+[[brains]]
+name = "wiki"
+kind = "command"          # argument lists with {dir} {repo} {run} {query} {id} {text}
+find = ["wiki", "search", "{query}"]
+```
+
+Parsed as `shiioo_api::BrainConfig`; `Brains::from_config` refuses entries
+that cannot work and `serve` passes the result as `ApiOptions.brains`. See
+[docs/design/brains.md](../../../docs/design/brains.md).
+
 ## `rules.toml`
 
 The permission rules, documented in `shiioo-rules`. First match wins,

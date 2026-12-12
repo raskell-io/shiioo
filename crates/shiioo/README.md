@@ -38,6 +38,7 @@ service definitions for launchd and systemd.
 | `secret_command`, `sandbox_command`, `StoreSecrets` | The secret store CLI, image building and pruning, and the `SecretSource` the workers read. |
 | `node_command`, `machines_command`, `NodeFile`, `node_capabilities` | `shiioo node enroll` / `shiioo node` (a `Worker` over `shiioo_node::RemoteStore`), `shiioo machines`. |
 | `mail_command`, `MailerSender`, `MailSection` | `shiioo mail send` (through the office's API), the `MailSender` over `shiioo-mail`, `[mail]` config. |
+| `brain` (module) | `shiioo brain context\|find\|show\|capture` (through the office's API); `[[brains]]` is parsed into `shiioo_api::BrainConfig`. |
 | `TelegramOffice` | Implements the bot's `Office` trait on top of `ApiState`: `/run` (with roles), `/status`, `/log`, `/cancel`, approvals, `/plan`, `/routines`, `/report`. |
 | `GhIssues` | Implements `shiioo_api::IssueCreator` over the intake's `gh` wrapper: an approved plan's issues. |
 | `TelegramNotifications` | Implements `shiioo_api::Notifications`: approval questions with Allow/Deny buttons, run endings. |
@@ -155,6 +156,17 @@ the run, so the rules judge it as `mail.send` (default: ask the owner) and
 the office records `MailSent`. From a terminal it goes to the office with
 the owner's token and is sent as is. Needs `[mail]` in `config.toml`.
 
+### `shiioo brain`
+
+`context`, `find <words>…`, `show <id>`, `capture <text>…`, each with an
+optional `--brain <name>`. Inside a run the request names the run: the
+office uses the run's repository and judges the call as `brain.<op>`
+(default: allow), and a capture is recorded as `BrainCaptured`. From a
+terminal it goes to the office with the owner's token and needs
+`--repo <label>`. Needs `[[brains]]` in `config.toml`; see
+[docs/design/brains.md](../../docs/design/brains.md). Container runs get a
+script with the same name and the same `brain` subcommands.
+
 ### Roles, routines, plans and the report
 
 There are no commands for these besides `shiioo run --role <name>`; they
@@ -184,7 +196,7 @@ asks the server, prints the decision. See [docs/hook.md](docs/hook.md).
 | `SHIIOO_CLAUDE_BIN`, `SHIIOO_CODEX_BIN` | harness adapters | Harness executables when not on `PATH` (host runs; a container uses its image's). |
 | `SHIIOO_OPENSHELL_BIN` | `openshell` level | The OpenShell CLI when not on `PATH`. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | `container` level | Claude Code's token for containers when the secret `claude-code-oauth-token` is not set. |
-| `SHIIOO_SERVER_URL`, `SHIIOO_API_TOKEN`, `SHIIOO_RUN_ID` | `mail send` | Inside a run, where the mail request goes and which run it is for. |
+| `SHIIOO_SERVER_URL`, `SHIIOO_API_TOKEN`, `SHIIOO_RUN_ID` | `mail send`, `brain` | Inside a run, where the request goes and which run it is for. |
 
 ## Testing
 
