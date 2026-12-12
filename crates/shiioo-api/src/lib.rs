@@ -19,6 +19,8 @@
 //!
 //! - `GET  /v1/runs/{id}/diff` is the run's branch diff against the repo's HEAD.
 //! - `GET  /v1/report` is the morning report, on demand.
+//! - `GET  /v1/board` is every run by where it stands (queued, working,
+//!   needs you, review, done, stopped) and the plans' backlog.
 //! - `GET  /v1/roles`, `GET /v1/routines`, `POST /v1/routines/{name}/run`: the
 //!   configured roles and routines, and firing a routine now.
 //! - `POST /v1/plans` starts the chief of staff on a goal; `GET /v1/plans`,
@@ -42,6 +44,7 @@
 //! `Authorization: Bearer <token>`.
 
 pub mod artifacts;
+pub mod board;
 pub mod employees;
 pub mod isolation;
 pub mod machines;
@@ -988,6 +991,7 @@ impl<S: EventStore + 'static> ApiState<S> {
             state
                 .last_fired
                 .insert(routine.name.clone(), routines::now_ms());
+            state.remember_run(run_id.to_string(), routine.name.clone());
             self.save_routine_state(&state);
         }
         Ok((
@@ -2069,6 +2073,7 @@ pub fn router<S: EventStore + 'static>(state: Arc<ApiState<S>>) -> Router {
         .route("/v1/approvals/{id}", post(decide::<S>))
         .route("/v1/capacity", get(capacity::<S>))
         .route("/v1/report", get(report::<S>))
+        .route("/v1/board", get(board::get_board::<S>))
         .route("/v1/roles", get(roles::<S>))
         .route("/v1/routines", get(routines_list::<S>))
         .route("/v1/routines/{name}/run", post(routine_run::<S>))
