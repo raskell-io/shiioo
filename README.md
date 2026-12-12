@@ -22,6 +22,7 @@ It is built for one owner with an always-on machine (a Mac Studio, say), not for
 - **The office is one binary.** `shiioo` is the server (the record, the rules, the API and dashboard, the Telegram bot, the workers) and the node that runs the agents, in one process on your machine. Its data is one directory with an embedded database. No Postgres, no containers.
 - **The record is the only state.** Every run is an append-only, hash-chained event log: each model message, tool call, result, rule verdict and approval. Workers are stateless and hold fenced leases, so a crash, a sleeping laptop or a lost connection means the run resumes from its log, and a side effect never silently happens twice.
 - **Rules first, you second.** `rules.toml` says what agents may do without asking (allow / ask / deny per tool, command, path and repo). Before every tool call the harness asks Shiioo; most calls are decided at once, the rest wait for your tap. A dead server means deny, never an unguarded agent.
+- **Your knowledge comes along.** Point `[[brains]]` at the knowledge bases on the office machine (a `brain` CLI, a folder of markdown notes, any command-line tool): a new run starts with their context for its repository, and the agent looks things up or writes back with `shiioo brain find|show|capture`, through the rules and on the record. See [brains](docs/design/brains.md).
 - **Your phone is the interface, the desk is the big screen.** Telegram for delegating, approving and being told when something finished or needs you; a web dashboard over Tailscale for the live log, the diff and the buttons, one column on the phone and, on a wide screen, a desk with tabs, runs side by side and a ⌘K palette. You can also talk to an agent directly: send it a message mid-run, answer a run that waits for you, follow up on a finished one, or take it over and sit at its own terminal, with the rules still judging every command. No public address anywhere: the bot long-polls, the dashboard sits on your tailnet.
 
 ## Status
@@ -45,6 +46,7 @@ It is built for one owner with an always-on machine (a Mac Studio, say), not for
 | The company: `/plan` (a chief-of-staff run whose approval creates issues for the intake), `[[routines]]` on a typed schedule, the morning report, `[[roles]]` | built; planner verified live, the rest end to end over HTTP |
 | Remote nodes: `shiioo node` on another machine takes runs addressed to it (`/run on:spark …`) and works against the office's log over HTTP | built; verified live with a node process and a Codex run |
 | Deliverables (`/files`, `/get`, files sent to the phone) and mail with send-approval (`shiioo mail send`) | built, end to end over HTTP |
+| Local brains (`[[brains]]`: the `brain` CLI, markdown folders, any command): context injected into new runs, `shiioo brain find\|show\|capture` through the rules, in worktrees and containers | built; tested with fakes over HTTP; verified live with the real `brain` CLI (read-only operations), in a worktree run and in the harness container |
 | Planner, routines, morning report; remote nodes; asset and mail work | planned |
 | Fork, rewind, diff, replay as evals | planned |
 
