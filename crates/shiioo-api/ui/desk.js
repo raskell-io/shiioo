@@ -76,6 +76,8 @@ function dropView(id) {
 
 /** Shows `id` in pane `at` (default: the focused one), opening its tab. */
 export function show(id, at = state.focus) {
+  // Opening a run (or home) from a page (the board, the kit) leaves it.
+  if (page) { page.destroy?.(); page = null; lastFocused = undefined; }
   if (id === null) { state.panes[at].run = null; state.focus = at; commit(); return; }
   if (!state.tabs.includes(id)) {
     const after = state.tabs.indexOf(state.panes[at].run);

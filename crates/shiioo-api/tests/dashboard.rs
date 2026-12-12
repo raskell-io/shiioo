@@ -346,6 +346,7 @@ fn text_colours_meet_aa_in_both_themes() {
         ("muted", "raise"),
         ("faint", "raise"),
         ("attn-ink", "raise"),
+        ("attn-ink", "bg"),
     ];
     let css = UI_FILES
         .iter()
@@ -415,4 +416,40 @@ fn text_colours_meet_aa_in_both_themes() {
         }
     }
     assert!(failures.is_empty(), "below AA: {failures:#?}");
+}
+
+/// The board is a view of its own: served, routed (`#board`), on a key,
+/// in the palette, the sidebar and the rail, and drawn from `/v1/board`.
+#[test]
+fn the_board_is_reachable_and_reads_the_api() {
+    let file = |name: &str| {
+        UI_FILES
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, b)| *b)
+            .unwrap_or_else(|| panic!("{name} is not served"))
+    };
+    let board = file("views/board.js");
+    assert!(board.contains("/v1/board"), "board.js reads the API");
+    assert!(board.contains("export function createBoard"));
+    assert!(board.contains("export function renderCard"));
+    // Phone order: what needs you first, finished work folded.
+    assert!(board.contains(
+        r#"const PHONE = ["needs_you", "working", "queued", "review", "backlog", "done", "stopped"];"#
+    ));
+    let app = file("app.js");
+    assert!(app.contains(r#"params.has("board")"#) && app.contains("createBoard(params)"));
+    let commands = file("commands.js");
+    assert!(
+        commands.contains(r#"id: "board""#) && commands.contains(r#"keys: ["b"]"#),
+        "the board has a command and a key"
+    );
+    let side = file("views/side.js");
+    assert!(side.matches("href=\"#board\"").count() >= 2, "sidebar and rail link it");
+    assert!(file("views/runs.js").contains("href=\"#board\""), "the phone links it");
+    assert!(file("views/kit.js").contains("renderCard"), "the kit shows board cards");
+    let css = file("app.css");
+    for class in [".b-cols", ".bcard", ".bcard.col-needs_you", ".bcard.fade", ".b-sec"] {
+        assert!(css.contains(class), "app.css has no {class}");
+    }
 }

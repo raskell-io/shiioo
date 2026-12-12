@@ -2124,6 +2124,7 @@ pub const UI_FILES: &[(&str, &str)] = &[
     ("office.js", include_str!("../ui/office.js")),
     ("palette.js", include_str!("../ui/palette.js")),
     ("stream.js", include_str!("../ui/stream.js")),
+    ("views/board.js", include_str!("../ui/views/board.js")),
     ("views/diff.js", include_str!("../ui/views/diff.js")),
     ("views/kit.js", include_str!("../ui/views/kit.js")),
     ("views/log.js", include_str!("../ui/views/log.js")),

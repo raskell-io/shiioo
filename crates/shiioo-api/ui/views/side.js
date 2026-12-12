@@ -56,9 +56,13 @@ export function renderSide() {
   const top = el(`<div class="side-top"><a class="brand" href="#">shiioo<small>office</small></a></div>`);
   const newBtn = el(`<button class="new-btn" type="button"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 10.5V15a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 15V6A1.5 1.5 0 0 1 5 4.5h4.5"/><path d="m13.2 3.8 3 3L10 13l-3.4.4.4-3.4z"/></svg><span>New task</span><kbd>N</kbd></button>`);
   newBtn.addEventListener("click", () => openNewTask());
+  const boardBtn = el(`<a class="new-btn board-link" href="#board"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.board}</svg><span>Board</span><kbd>B</kbd></a>`);
   const scroll = el(`<div class="side-scroll"></div>`);
   const foot = el(`<div class="side-foot"></div>`);
-  side.append(top, newBtn, scroll, foot);
+  side.append(top, newBtn, boardBtn, scroll, foot);
+  const onBoard = () => boardBtn.toggleAttribute("aria-current", location.hash.startsWith("#board"));
+  window.addEventListener("hashchange", onBoard);
+  onBoard();
 
   scroll.addEventListener("click", (e) => {
     const more = e.target.closest("[data-more]");
@@ -163,6 +167,7 @@ const ICON = {
   search: '<circle cx="9" cy="9" r="5"/><path d="m12.8 12.8 3.7 3.7"/>',
   attn: '<path d="M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.2 1.5H4.3z"/><path d="M8.3 16.8a1.9 1.9 0 0 0 3.4 0"/>',
   keys: '<rect x="2.5" y="5.5" width="15" height="9.5" rx="2"/><path d="M5.5 8.5h.01M8.5 8.5h.01M11.5 8.5h.01M14.5 8.5h.01M6.5 11.8h7"/>',
+  board: '<rect x="3" y="3.5" width="4" height="13" rx="1.2"/><rect x="8.5" y="3.5" width="4" height="8.5" rx="1.2"/><rect x="14" y="3.5" width="3" height="5.5" rx="1"/>',
   kit: '<rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.4"/><rect x="11" y="3.5" width="5.5" height="5.5" rx="1.4"/><rect x="3.5" y="11" width="5.5" height="5.5" rx="1.4"/><rect x="11" y="11" width="5.5" height="5.5" rx="1.4"/>',
 };
 const icon = (name) => `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
@@ -172,11 +177,15 @@ export function renderRail() {
     <a class="rail-brand" href="#" title="Home (H)" aria-label="Home"><span>s</span></a>
     <button class="rail-btn" type="button" data-act="home" title="Home (H)" aria-label="Home">${icon("home")}</button>
     <button class="rail-btn" type="button" data-act="new" title="New task (N)" aria-label="New task">${icon("new")}</button>
+    <a class="rail-btn" href="#board" data-board title="Board: all work by where it stands (B)" aria-label="Board">${icon("board")}</a>
     <button class="rail-btn" type="button" data-act="search" title="Search runs and commands (${MOD}K)" aria-label="Search">${icon("search")}</button>
     <button class="rail-btn attn-btn" type="button" data-act="next" title="Next run that needs you (J)" aria-label="Next run that needs you">${icon("attn")}<i class="rail-dot" hidden></i></button>
     <span class="grow"></span>
     <button class="rail-btn" type="button" data-act="keys" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">${icon("keys")}</button>
     <a class="rail-btn" href="#kit" title="Component kit" aria-label="Component kit">${icon("kit")}</a>`;
+  const onBoard = () => rail.querySelector("[data-board]").toggleAttribute("aria-current", location.hash.startsWith("#board"));
+  window.addEventListener("hashchange", onBoard);
+  onBoard();
   rail.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
