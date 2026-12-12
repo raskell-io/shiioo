@@ -466,10 +466,14 @@ impl<S: EventStore + 'static> ApiState<S> {
                 run: Some(latest.view.id),
                 column,
                 title,
-                state: serde_json::to_value(&latest.view.status)
-                    .ok()
-                    .and_then(|v| v["state"].as_str().map(str::to_owned))
-                    .unwrap_or_default(),
+                state: if planning.is_some_and(|p| p.status == PlanStatus::Proposed) {
+                    "proposed".to_owned()
+                } else {
+                    serde_json::to_value(&latest.view.status)
+                        .ok()
+                        .and_then(|v| v["state"].as_str().map(str::to_owned))
+                        .unwrap_or_default()
+                },
                 detail: detail.filter(|d| !d.trim().is_empty()),
                 repo,
                 runtime: latest.view.runtime.clone(),

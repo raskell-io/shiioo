@@ -445,6 +445,7 @@ async fn columns_follow_the_log() {
     assert_eq!(at("failed").1["detail"], "tests failed");
     let proposer = at("proposer").1;
     assert_eq!(proposer["title"], "Plan: Faster builds");
+    assert_eq!(proposer["state"], "proposed");
     assert_eq!(proposer["origin"]["kind"], "plan");
     assert!(
         proposer["detail"]
