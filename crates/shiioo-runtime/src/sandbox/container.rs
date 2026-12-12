@@ -29,6 +29,13 @@ use tokio::process::Command;
 
 pub const DOCKERFILE: &str = include_str!("harness.Dockerfile");
 
+/// `shiioo` inside the container: the host's binary cannot run there, so
+/// this script answers `shiioo brain …` through the office's API with
+/// `curl`, like the permission hook. Mounted read-only at
+/// [`SHIM_PATH`].
+pub const SHIIOO_SHIM: &str = include_str!("shiioo-shim.sh");
+pub const SHIM_PATH: &str = "/usr/local/bin/shiioo";
+
 /// Shiioo's own harness image, tagged by its Dockerfile.
 pub fn default_image() -> String {
     format!("shiioo-harness:{}", short_hash(DOCKERFILE))
@@ -100,6 +107,11 @@ impl ContainerSandbox {
                 readonly: false,
             });
         }
+        binds.push(Bind {
+            host: write_shim(&dir)?,
+            container: PathBuf::from(SHIM_PATH),
+            readonly: true,
+        });
         for m in &spec.mounts {
             binds.push(Bind {
                 host: m.host.clone(),
@@ -282,6 +294,20 @@ impl Drop for ContainerSandbox {
             .spawn()
             .ok();
     }
+}
+
+/// Writes [`SHIIOO_SHIM`] into the run's sandbox directory, executable.
+fn write_shim(dir: &Path) -> Result<PathBuf, SandboxError> {
+    let bin = dir.join("bin");
+    std::fs::create_dir_all(&bin)?;
+    let path = bin.join("shiioo");
+    std::fs::write(&path, SHIIOO_SHIM)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(path)
 }
 
 /// The harness as installed in the image.

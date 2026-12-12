@@ -81,7 +81,7 @@ impl Sandbox {
     ) -> Result<Self, SandboxError> {
         match isolation {
             Isolation::Worktree => Ok(Sandbox::Worktree {
-                env: ctx.env.to_vec(),
+                env: with_office_on_path(ctx.env, ctx.hooks),
                 hooks: ctx.hooks.cloned(),
                 detail: json!({
                     "cwd": ctx.cwd.to_string_lossy(),
@@ -214,6 +214,37 @@ pub(crate) async fn output(program: &str, args: &[&str]) -> Result<String, Sandb
     Ok(String::from_utf8_lossy(&out.stdout).trim().to_owned())
 }
 
+/// `env` plus, when the office's own binary is the hook and its directory
+/// is not on this process's `PATH`, a `PATH` that ends with it: so an
+/// agent's `shiioo brain …` or `shiioo mail send` finds the office even
+/// when it runs as a login service with a short `PATH`.
+fn with_office_on_path(env: &[(String, String)], hooks: Option<&HookEndpoint>) -> Vec<(String, String)> {
+    let mut env = env.to_vec();
+    let Some(HookEndpoint {
+        command: HookCommand::Exe(exe),
+        ..
+    }) = hooks
+    else {
+        return env;
+    };
+    let Some(dir) = exe.parent().filter(|d| !d.as_os_str().is_empty()) else {
+        return env;
+    };
+    if env.iter().any(|(k, _)| k == "PATH") {
+        return env;
+    }
+    let current = std::env::var_os("PATH").unwrap_or_default();
+    let mut paths: Vec<std::path::PathBuf> = std::env::split_paths(&current).collect();
+    if paths.iter().any(|p| p == dir) {
+        return env;
+    }
+    paths.push(dir.to_path_buf());
+    if let Ok(joined) = std::env::join_paths(paths) {
+        env.push(("PATH".into(), joined.to_string_lossy().into_owned()));
+    }
+    env
+}
+
 /// First 12 hex characters of the SHA-256 of `text`: an image tag that
 /// changes when the Dockerfile does.
 pub(crate) fn short_hash(text: &str) -> String {
@@ -257,6 +288,32 @@ mod tests {
         assert_eq!(inside.server_url, "http://host.docker.internal:7878");
         assert_eq!(inside.command, HookCommand::Curl);
         assert!(hooks_from_inside(None).is_none());
+    }
+
+    #[test]
+    fn the_office_binary_is_reachable_from_worktree_runs() {
+        let hooks = |exe: &str| HookEndpoint {
+            server_url: "http://127.0.0.1:7878".into(),
+            token: "t".into(),
+            command: HookCommand::Exe(exe.into()),
+        };
+        let env = with_office_on_path(&[], Some(&hooks("/opt/shiioo-test-bin/shiioo")));
+        let path = env
+            .iter()
+            .find(|(k, _)| k == "PATH")
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default();
+        assert!(path.ends_with("/opt/shiioo-test-bin"), "{path}");
+        // Already there, set by the owner, or no binary hook: unchanged.
+        let here = std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+            .next()
+            .map(|d| d.join("shiioo").to_string_lossy().into_owned());
+        if let Some(here) = here {
+            assert!(with_office_on_path(&[], Some(&hooks(&here))).is_empty());
+        }
+        let own = vec![("PATH".to_owned(), "/bin".to_owned())];
+        assert_eq!(with_office_on_path(&own, Some(&hooks("/opt/x/shiioo"))), own);
+        assert!(with_office_on_path(&[], None).is_empty());
     }
 
     #[test]

@@ -92,6 +92,13 @@ docker run --rm --name shiioo-<run8> --hostname shiioo
   The endpoint answers in the hook's own output format. Through the proxy
   (lower-case `http_proxy`, which curl honours; it ignores upper-case
   `HTTP_PROXY` by design) the office's host is always on the allow list.
+- **`shiioo` inside.** The host's binary cannot run in the container, so
+  `SHIIOO_SHIM` (`shiioo-shim.sh`) is written to `<sandbox dir>/bin/shiioo`
+  and mounted read-only at `/usr/local/bin/shiioo`. It answers
+  `shiioo brain context|find|show|capture` with `curl` and `jq` against
+  `POST /v1/brain/{op}`, the same way the hook reaches the office; anything
+  else exits 2. Worktree runs get the office's own binary instead: its
+  directory is appended to the harness's `PATH` when missing.
 - **Image.** `default_image()` is `shiioo-harness:<12 hex of the Dockerfile's
   SHA-256>`; `ensure_image` builds it with `docker build -f - <sandbox dir>`
   (the Dockerfile on stdin, an empty context) when missing, printing a note
