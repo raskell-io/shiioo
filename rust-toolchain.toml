@@ -1,0 +1,4 @@
+# Pinned, so every machine and CI builds, lints and formats with the same release.
+[toolchain]
+channel = "1.100.1"
+components = ["rustfmt", "clippy"]
