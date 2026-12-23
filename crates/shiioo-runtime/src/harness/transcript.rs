@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use shiioo_core::{CallId, Payload, ToolClass};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 /// Where the harnesses keep their sessions.
 #[derive(Clone, Debug)]
@@ -37,6 +37,10 @@ impl Homes {
         }
     }
 }
+
+/// Linux stamps files from a clock that advances once per scheduler tick (at
+/// most 10 ms), so a file written after the snapshot can carry an earlier time.
+const CLOCK_STEP: Duration = Duration::from_millis(10);
 
 /// The session files as they were before the takeover.
 pub struct Snapshot {
@@ -63,7 +67,7 @@ impl Snapshot {
             homes,
             cwd: cwd.to_path_buf(),
             session: session.map(str::to_owned),
-            started: SystemTime::now(),
+            started: SystemTime::now() - CLOCK_STEP,
             seen: HashSet::new(),
         };
         for file in snapshot.files(None) {
