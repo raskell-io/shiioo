@@ -1,11 +1,8 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/shiioo-mark-dark.svg">
-    <img src="assets/brand/shiioo-mark-light.svg" alt="Shiioo: Virtual Company OS" width="560">
-  </picture>
+  <a href="https://shiioo.raskell.io">
+    <img src=".github/assets/banner.png" alt="Shiioo, a virtual company OS: a staff of AI agents on your own machines." width="100%">
+  </a>
 </p>
-
-<h1 align="center">Shiioo</h1>
 
 <p align="center">
   <strong>Virtual Company OS.</strong> A staff of AI agents that work on your own machines around the clock, which you direct and supervise from your phone.<br>
